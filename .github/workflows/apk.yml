@@ -24,12 +24,19 @@ jobs:
           from pathlib import Path
           page = Path("www/index.html")
           html = page.read_text(encoding="utf-8")
-          marker = "<script>\nconst T=THREE;"
-          injection = '<script src="src/platform/mobile-runtime.js"></script>\n'
-          if marker not in html:
-              raise SystemExit("No se encontro el punto seguro de integracion del runtime movil")
-          if injection.strip() not in html:
-              html = html.replace(marker, injection + marker, 1)
+          marker = "<script>\\nconst T=THREE;"
+          start = html.find(marker)
+          if start < 0:
+              raise SystemExit("No se encontro el script principal del juego")
+          content_start = start + len("<script>\\n")
+          end = html.find("</script>", content_start)
+          if end < 0:
+              raise SystemExit("El script principal no tiene cierre HTML")
+          legacy_dir = Path("www/src/legacy")
+          legacy_dir.mkdir(parents=True, exist_ok=True)
+          legacy_dir.joinpath("game.js").write_text(html[content_start:end], encoding="utf-8")
+          replacement = '<script src="src/platform/mobile-runtime.js"></script>\\n<script src="src/legacy/game.js"></script>'
+          html = html[:start] + replacement + html[end + len("</script>"):]
           page.write_text(html, encoding="utf-8")
           PY
       - name: Crear proyecto Android
