@@ -47,11 +47,12 @@
 
     proto.render = function (scene, camera) {
       const started = performance.now();
+      const frameGap = this.__neonLastFrame ? started - this.__neonLastFrame : 0;
+      this.__neonLastFrame = started;
       const result = originalRender.call(this, scene, camera);
-      const elapsed = performance.now() - started;
-      if (state.adaptiveQuality && elapsed > 0) {
-        this.__neonSlowFrames = elapsed > 34 ? (this.__neonSlowFrames || 0) + 1 : 0;
-        this.__neonFastFrames = elapsed < 17 ? (this.__neonFastFrames || 0) + 1 : 0;
+      if (state.adaptiveQuality && frameGap > 0) {
+        this.__neonSlowFrames = frameGap > 34 ? (this.__neonSlowFrames || 0) + 1 : 0;
+        this.__neonFastFrames = frameGap < 17 ? (this.__neonFastFrames || 0) + 1 : 0;
         if (this.__neonSlowFrames >= 90 && state.currentPixelRatio > 0.75) {
           const next = Math.max(0.75, state.currentPixelRatio - 0.125);
           originalSetPixelRatio.call(this, next);
