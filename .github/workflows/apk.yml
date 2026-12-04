@@ -13,12 +13,25 @@ jobs:
         run: |
           npm init -y
           npm i three@0.128.0 @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
-          mkdir -p www/lib/loaders www/lib/utils
+          mkdir -p www/lib/loaders www/lib/utils www/src/platform
           cp index.html manifest.json icon-192.png icon-512.png www/
+          cp -r src/. www/src/
           cp node_modules/three/build/three.min.js www/lib/
           cp node_modules/three/examples/js/loaders/GLTFLoader.js www/lib/loaders/
           cp node_modules/three/examples/js/utils/SkeletonUtils.js www/lib/utils/
           sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js#lib/three.min.js#; s#https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/#lib/#g' www/index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path("www/index.html")
+          html = page.read_text(encoding="utf-8")
+          marker = "<script>\nconst T=THREE;"
+          injection = '<script src="src/platform/mobile-runtime.js"></script>\n'
+          if marker not in html:
+              raise SystemExit("No se encontro el punto seguro de integracion del runtime movil")
+          if injection.strip() not in html:
+              html = html.replace(marker, injection + marker, 1)
+          page.write_text(html, encoding="utf-8")
+          PY
       - name: Crear proyecto Android
         run: |
           npx cap init "Neon Country 2077" com.neon.country2077 --web-dir www
