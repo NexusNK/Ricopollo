@@ -74,18 +74,9 @@
     proto.__neonPatched = true;
   }
 
-  // The legacy entry point loads Three.js immediately before creating its renderer.
-  // Hook the global setter so the patch is installed as soon as THREE becomes available.
-  let threeValue;
-  try {
-    Object.defineProperty(window, "THREE", {
-      configurable: true,
-      get: function () { return threeValue; },
-      set: function (value) { threeValue = value; install(value); }
-    });
-  } catch (_) {
-    // Older embedded WebViews can reject the accessor; the game remains playable.
-  }
+  // The APK build injects this bridge after Three.js and its loaders,
+  // but before the legacy game creates its WebGLRenderer.
+  install(window.THREE);
 
   document.addEventListener("visibilitychange", function () {
     state.pageHidden = document.hidden;
